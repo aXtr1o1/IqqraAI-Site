@@ -42,12 +42,12 @@ export function SystemOfRecordToIntelligence() {
           </div>
         </div>
 
-        {/* Iqqra AI */}
+        {/* IQQRA AI */}
         <GlassPanel className="p-6 text-center mb-1" gold>
           <div className="flex items-center justify-center gap-3 mb-2">
             <span className="h-2 w-2 rounded-full bg-gold" />
             <span className="gold-text font-mono text-sm font-medium tracking-wider uppercase">
-              Iqqra AI
+              IQQRA AI
             </span>
           </div>
           <p className="text-sm text-text-muted">
@@ -89,7 +89,7 @@ export function SystemOfRecordToIntelligence() {
           </div>
           <div>
             <p className="text-sm text-text-secondary">
-              <span className="gold-text font-medium">Iqqra</span> understands the operation.
+              <span className="gold-text font-medium">IQQRA</span> understands the operation.
             </p>
           </div>
         </div>

@@ -157,7 +157,7 @@ export function IntelligenceInAction() {
             Intelligence in Action
           </p>
           <h2 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl text-text-primary">
-            See how Iqqra moves from a natural question
+            See how IQQRA moves from a natural question
             <br />
             <span className="text-text-secondary">
               to operational evidence.
@@ -185,9 +185,6 @@ export function IntelligenceInAction() {
                     : "text-text-muted hover:text-text-secondary"
                 }`}
               >
-                <span className="mr-1.5" aria-hidden="true">
-                  {scenario.icon}
-                </span>
                 {scenario.label}
               </button>
             ))}

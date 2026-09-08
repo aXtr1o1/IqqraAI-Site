@@ -53,11 +53,10 @@ export function Navbar() {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        scrolled
-          ? "glass-strong shadow-lg shadow-black/20"
-          : "bg-transparent"
-      }`}
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${scrolled
+        ? "glass-strong shadow-lg shadow-black/20"
+        : "bg-transparent"
+        }`}
     >
       <nav
         className="mx-auto flex max-w-7xl items-center justify-between px-5 sm:px-6 lg:px-8 h-16 lg:h-18"
@@ -68,7 +67,7 @@ export function Navbar() {
           href="#hero"
           className="flex items-center gap-2 text-lg font-semibold tracking-tight"
         >
-          <span className="gold-text text-xl font-bold">Iqqra</span>
+          <span className="gold-text text-xl font-bold">IQQRA</span>
           <span className="text-text-primary font-light">AI</span>
         </a>
 
@@ -81,11 +80,10 @@ export function Navbar() {
               <a
                 key={item.label}
                 href={item.href}
-                className={`relative px-3.5 py-2 text-sm font-medium transition-colors duration-200 rounded-md ${
-                  isActive
-                    ? "text-gold"
-                    : "text-text-secondary hover:text-text-primary"
-                }`}
+                className={`relative px-3.5 py-2 text-sm font-medium transition-colors duration-200 rounded-md ${isActive
+                  ? "text-gold"
+                  : "text-text-secondary hover:text-text-primary"
+                  }`}
               >
                 {item.label}
                 {isActive && (

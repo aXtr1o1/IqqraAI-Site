@@ -1,4 +1,4 @@
-import { SECTION_IDS, CTA_PRIMARY, CTA_CONTACT } from "@/lib/constants";
+import { SECTION_IDS, CTA_PRIMARY, CTA_CONTACT, CTA_PRIMARY_HREF, CTA_CONTACT_HREF } from "@/lib/constants";
 import { Button } from "@/components/ui/Button";
 
 export function FinalCTA() {
@@ -22,16 +22,16 @@ export function FinalCTA() {
         </h2>
 
         <p className="mt-6 text-base leading-relaxed text-text-secondary max-w-xl mx-auto">
-          See how Iqqra can bring conversational intelligence, operational
+          See how IQQRA can bring conversational intelligence, operational
           analysis, asset intelligence and voice interaction into your SmartFM
           environment.
         </p>
 
         <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-          <Button variant="primary" size="lg">
+          <Button variant="primary" size="lg" href={CTA_PRIMARY_HREF}>
             {CTA_PRIMARY}
           </Button>
-          <Button variant="secondary" size="lg">
+          <Button variant="secondary" size="lg" href={CTA_CONTACT_HREF}>
             {CTA_CONTACT}
           </Button>
         </div>

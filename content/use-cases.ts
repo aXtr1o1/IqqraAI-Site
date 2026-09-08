@@ -3,7 +3,7 @@ export type UseCase = {
   label: string;
   icon: string;
   before: string;
-  withIqqra: string;
+  withIQQRA: string;
   example?: string;
 };
 
@@ -14,7 +14,7 @@ export const useCases: UseCase[] = [
     icon: "📊",
     before:
       "Performance is fragmented across reports, dashboards and operational modules. Building a full picture requires time, manual effort and cross-referencing.",
-    withIqqra:
+    withIQQRA:
       "Ask which facilities need attention and why. Receive a prioritized operational picture with evidence, trends and actionable recommendations.",
     example: "Which facilities need attention today?",
   },
@@ -24,7 +24,7 @@ export const useCases: UseCase[] = [
     icon: "🔧",
     before:
       "Manual investigation across maintenance records, work order histories and asset data to identify patterns and root causes.",
-    withIqqra:
+    withIQQRA:
       "Identify recurring failure patterns, affected assets and maintenance trends instantly. Understand why reactive maintenance is increasing and where to focus.",
     example: "Why did reactive maintenance increase this month?",
   },
@@ -34,7 +34,7 @@ export const useCases: UseCase[] = [
     icon: "⚙️",
     before:
       "Asset data and history spread across multiple operational views. Building a complete asset picture takes time and expertise.",
-    withIqqra:
+    withIQQRA:
       "Use Asset Lens to access one intelligence surface — identity, maintenance, reliability, cost and lifecycle in a single view.",
     example: "Show me the operational history of AHU-T2-04",
   },
@@ -44,7 +44,7 @@ export const useCases: UseCase[] = [
     icon: "📋",
     before:
       "SLA tracking requires navigating contracts, work orders and compliance dashboards. Risk identification is often reactive.",
-    withIqqra:
+    withIQQRA:
       "Monitor SLA compliance in real time. Identify at-risk work orders before they breach. Understand exposure by category, facility and contractor.",
     example: "What is our current SLA compliance rate?",
   },
@@ -54,7 +54,7 @@ export const useCases: UseCase[] = [
     icon: "🎧",
     before:
       "Humans manually translate user descriptions into system requests. Context resolution depends on operator experience.",
-    withIqqra:
+    withIQQRA:
       "Nano AI structures the interaction around facility context — resolving locations, matching assets and creating tickets through natural conversation.",
     example: "The AC in our meeting room isn't cooling.",
   },
@@ -64,7 +64,7 @@ export const useCases: UseCase[] = [
     icon: "📈",
     before:
       "Weekly and monthly reports assembled manually from disparate sources. Data reconciliation consumes significant operational time.",
-    withIqqra:
+    withIQQRA:
       "Ask operational questions directly and receive structured, evidence-backed answers with provenance. Turn reporting into a conversation.",
     example: "Summarize this month's operational performance",
   },

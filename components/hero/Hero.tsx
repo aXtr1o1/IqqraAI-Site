@@ -43,7 +43,7 @@ export function Hero() {
             </p>
 
             <p className="animate-fade-in delay-300 mt-6 max-w-lg text-base leading-relaxed text-text-muted">
-              Iqqra brings conversational intelligence, operational analytics,
+              IQQRA brings conversational intelligence, operational analytics,
               asset intelligence and voice interaction into the SmartFM
               ecosystem — turning facility operations into answers you can
               understand and decisions you can act on.

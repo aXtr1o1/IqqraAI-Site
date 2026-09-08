@@ -46,10 +46,7 @@ export function UseCases() {
                     : "text-text-muted hover:text-text-secondary"
                 }`}
               >
-                <span className="mr-1.5" aria-hidden="true">
-                  {uc.icon}
-                </span>
-                <span className="hidden sm:inline">{uc.label}</span>
+                <span>{uc.label}</span>
               </button>
             ))}
           </div>
@@ -61,20 +58,20 @@ export function UseCases() {
             {/* Before */}
             <GlassPanel className="p-6">
               <p className="font-mono text-[10px] tracking-wider uppercase text-text-faint mb-3">
-                Before Iqqra
+                Before IQQRA
               </p>
               <p className="text-sm leading-relaxed text-text-muted">
                 {active.before}
               </p>
             </GlassPanel>
 
-            {/* With Iqqra */}
+            {/* With IQQRA */}
             <GlassPanel className="p-6" gold>
               <p className="font-mono text-[10px] tracking-wider uppercase text-gold mb-3">
-                With Iqqra
+                With IQQRA
               </p>
               <p className="text-sm leading-relaxed text-text-secondary">
-                {active.withIqqra}
+                {active.withIQQRA}
               </p>
               {active.example && (
                 <div className="mt-4 rounded-lg bg-obsidian/60 p-3 border border-border-subtle">

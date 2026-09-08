@@ -27,7 +27,7 @@ export function FacilityDomainSection() {
             <span className="text-text-secondary">Built around it.</span>
           </>
         }
-        description="Iqqra begins with the operational relationships that define Facility Management."
+        description="IQQRA begins with the operational relationships that define Facility Management."
       />
 
       <div className="mt-14 max-w-4xl mx-auto reveal">

@@ -27,12 +27,12 @@ const trustPrinciples = [
   {
     label: "Governed Actions",
     description:
-      "Any action triggered through Iqqra follows SmartFM workflows and approval structures.",
+      "Any action triggered through IQQRA follows SmartFM workflows and approval structures.",
   },
   {
     label: "Deployment Flexibility",
     description:
-      "Iqqra is designed for enterprise deployment within existing infrastructure boundaries.",
+      "IQQRA is designed for enterprise deployment within existing infrastructure boundaries.",
   },
 ];
 
@@ -50,7 +50,7 @@ export function EnterpriseTrust() {
             </span>
           </>
         }
-        description="Iqqra augments SmartFM operational workflows. It does not replace the controls that govern them."
+        description="IQQRA augments SmartFM operational workflows. It does not replace the controls that govern them."
       />
 
       {/* Trust principles grid */}
@@ -80,7 +80,7 @@ export function EnterpriseTrust() {
             Built on a real Facility Management operating system.
           </h3>
           <p className="text-sm leading-relaxed text-text-muted mb-6">
-            Iqqra isn&apos;t an AI layer searching for a use case. It is
+            IQQRA isn&apos;t an AI layer searching for a use case. It is
             intelligence built around operational Facility Management context.
           </p>
 

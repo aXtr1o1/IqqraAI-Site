@@ -9,7 +9,7 @@ import { AskAISection } from "@/components/ask-ai/AskAISection";
 import { AssetLensSection } from "@/components/asset-lens/AssetLensSection";
 import { NanoAISection } from "@/components/nano-ai/NanoAISection";
 import { FacilityDomainSection } from "@/components/platform/FacilityDomainSection";
-import { HowIqqraWorks } from "@/components/platform/HowIqqraWorks";
+import { HowIQQRAWorks } from "@/components/platform/HowIqqraWorks";
 import { UseCases } from "@/components/use-cases/UseCases";
 import { EnterpriseTrust } from "@/components/trust/EnterpriseTrust";
 import { FinalCTA } from "@/components/hero/FinalCTA";
@@ -28,7 +28,7 @@ export default function Home() {
         <AssetLensSection />
         <NanoAISection />
         <FacilityDomainSection />
-        <HowIqqraWorks />
+        <HowIQQRAWorks />
         <UseCases />
         <EnterpriseTrust />
         <FinalCTA />

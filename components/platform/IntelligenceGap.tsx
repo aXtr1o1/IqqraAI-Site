@@ -57,7 +57,7 @@ export function IntelligenceGap() {
 
       <div className="reveal mt-16 text-center">
         <p className="text-base text-text-secondary">
-          <span className="gold-text font-medium">Iqqra</span> turns the
+          <span className="gold-text font-medium">IQQRA</span> turns the
           operating record into an intelligence layer.
         </p>
       </div>

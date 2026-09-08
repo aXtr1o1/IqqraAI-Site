@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { footerLinks } from "@/content/navigation";
 
 export function Footer() {
@@ -11,7 +12,7 @@ export function Footer() {
           {/* Brand column */}
           <div className="col-span-2 md:col-span-1">
             <a href="#hero" className="inline-flex items-center gap-2 text-lg">
-              <span className="gold-text text-xl font-bold">Iqqra</span>
+              <span className="gold-text text-xl font-bold">IQQRA</span>
               <span className="text-text-primary font-light">AI</span>
             </a>
             <p className="mt-3 text-sm leading-relaxed text-text-muted max-w-xs">
@@ -19,13 +20,13 @@ export function Footer() {
               Built on SmartFM.
             </p>
             {/* Partner logos */}
-            <div className="mt-6 flex items-center gap-5">
-              <div className="flex items-center gap-1.5 opacity-50 hover:opacity-80 transition-opacity">
-                <span className="text-xs text-text-muted font-mono uppercase tracking-wider">SmartFM</span>
-              </div>
-              <div className="flex items-center gap-1.5 opacity-50 hover:opacity-80 transition-opacity">
-                <span className="text-xs text-text-muted font-mono uppercase tracking-wider">Nanosoft</span>
-              </div>
+            <div className="mt-8 flex items-center gap-6">
+              <a href="https://axtr.in" target="_blank" rel="noopener noreferrer" className="flex items-center opacity-50 hover:opacity-100 transition-opacity">
+                <Image src="/brand/aXtrLabs_whiteFG.png" alt="aXtrLabs" width={90} height={30} className="h-7 w-auto object-contain" />
+              </a>
+              <a href="https://nanosoft.ae" target="_blank" rel="noopener noreferrer" className="flex items-center opacity-50 hover:opacity-100 transition-opacity">
+                <Image src="/brand/NanosoftWhite.svg" alt="Nanosoft" width={90} height={30} className="h-7 w-auto object-contain" />
+              </a>
             </div>
           </div>
 

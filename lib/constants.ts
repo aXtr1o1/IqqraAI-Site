@@ -1,7 +1,7 @@
-export const SITE_NAME = "Iqqra AI";
+export const SITE_NAME = "IQQRA AI";
 export const SITE_TAGLINE = "Enterprise Intelligence for Facility Management";
 export const SITE_DESCRIPTION =
-  "Iqqra AI brings conversational intelligence, operational analytics, asset intelligence and voice interaction into the SmartFM ecosystem — turning facility operations into answers you can understand and decisions you can act on.";
+  "IQQRA AI brings conversational intelligence, operational analytics, asset intelligence and voice interaction into the SmartFM ecosystem — turning facility operations into answers you can understand and decisions you can act on.";
 
 export const SECTION_IDS = {
   hero: "hero",
@@ -27,6 +27,8 @@ export const NAV_ITEMS = [
   { label: "Trust", href: `#${SECTION_IDS.trust}` },
 ] as const;
 
-export const CTA_PRIMARY = "See Iqqra in Action";
+export const CTA_PRIMARY = "See IQQRA in Action";
+export const CTA_PRIMARY_HREF = "https://axtr.in/talk-to-us";
 export const CTA_SECONDARY = "Explore ASK AI";
-export const CTA_CONTACT = "Talk to the SmartFM AI Team";
+export const CTA_CONTACT = "Talk to SmartFM Team";
+export const CTA_CONTACT_HREF = "https://smartfm.ae";

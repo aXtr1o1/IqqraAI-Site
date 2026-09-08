@@ -15,9 +15,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Iqqra AI | Enterprise Intelligence for Facility Management",
+  title: "IQQRA AI | Enterprise Intelligence for Facility Management",
   description:
-    "Iqqra AI brings conversational intelligence, operational analytics, asset intelligence and voice interaction into the SmartFM ecosystem — turning facility operations into answers you can understand and decisions you can act on.",
+    "IQQRA AI brings conversational intelligence, operational analytics, asset intelligence and voice interaction into the SmartFM ecosystem — turning facility operations into answers you can understand and decisions you can act on.",
   keywords: [
     "facility management",
     "enterprise intelligence",
@@ -30,16 +30,16 @@ export const metadata: Metadata = {
     "voice intelligence",
   ],
   openGraph: {
-    title: "Iqqra AI | Enterprise Intelligence for Facility Management",
+    title: "IQQRA AI | Enterprise Intelligence for Facility Management",
     description:
       "Turn facility operations into intelligence you can understand and decisions you can act on.",
     type: "website",
     locale: "en_US",
-    siteName: "Iqqra AI",
+    siteName: "IQQRA AI",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Iqqra AI | Enterprise Intelligence for Facility Management",
+    title: "IQQRA AI | Enterprise Intelligence for Facility Management",
     description:
       "Turn facility operations into intelligence you can understand and decisions you can act on.",
   },

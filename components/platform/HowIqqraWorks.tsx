@@ -36,7 +36,7 @@ const principles = [
   },
 ];
 
-export function HowIqqraWorks() {
+export function HowIQQRAWorks() {
   return (
     <Section id="how-it-works" background="carbon">
       <SectionHeading
