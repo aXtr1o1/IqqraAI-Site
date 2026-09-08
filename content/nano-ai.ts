@@ -7,41 +7,32 @@ export type VoiceExchange = {
 export const nanoAIConversation: VoiceExchange[] = [
   {
     role: "caller",
-    content: "The AC in our meeting room isn't cooling.",
+    content: "Hey, the AC in the main boardroom is completely dead. It's getting really hot and we have a client meeting in 10 minutes.",
   },
   {
     role: "nano",
-    content: "I found Building A, Level 2. Is this the East Meeting Room?",
+    content: "I've pulled up the Main Boardroom on Level 3. The ambient sensor confirms a temperature of 26°C. Should I log an urgent P1 ticket for the HVAC team?",
   },
   {
     role: "caller",
-    content: "Yes.",
+    content: "Yes, please do. Tell them to hurry.",
     isConfirmation: true,
   },
   {
     role: "nano",
-    content: "I can register the service request. Shall I continue?",
-  },
-  {
-    role: "caller",
-    content: "Yes.",
-    isConfirmation: true,
-  },
-  {
-    role: "nano",
-    content: "Ticket BDM-19283 has been registered.",
+    content: "Done. Ticket BDM-19284 is logged as Priority 1 and dispatched to the on-site technician. They'll be there shortly.",
   },
 ];
 
 export const nanoTicket = {
-  id: "BDM-19283",
-  priority: "P2",
-  building: "Building A",
-  level: "Level 2",
-  space: "East Meeting Room",
+  id: "BDM-19284",
+  priority: "P1",
+  building: "HQ Tower",
+  level: "Level 3",
+  space: "Main Boardroom",
   category: "HVAC",
-  description: "AC not cooling in meeting room",
-  status: "Open",
+  description: "AC completely dead in main boardroom",
+  status: "Dispatched",
 };
 
 export const nanoFlowSteps = [

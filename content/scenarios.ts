@@ -224,33 +224,22 @@ export const scenarios: Scenario[] = [
     exchanges: [
       {
         role: "user",
-        content: "The AC in our meeting room isn't cooling.",
+        content: "Hey, the AC in the main boardroom is completely dead. It's getting really hot and we have a client meeting in 10 minutes.",
         type: "query",
       },
       {
         role: "system",
-        content: "I found Building A, Level 2. Is this the East Meeting Room?",
+        content: "I've pulled up the Main Boardroom on Level 3. The ambient sensor confirms a temperature of 26°C. Should I log an urgent P1 ticket for the HVAC team?",
         type: "result",
       },
       {
         role: "user",
-        content: "Yes.",
+        content: "Yes, please do. Tell them to hurry.",
         type: "followup",
       },
       {
         role: "system",
-        content:
-          "I can register the service request. Shall I continue?",
-        type: "result",
-      },
-      {
-        role: "user",
-        content: "Yes.",
-        type: "followup",
-      },
-      {
-        role: "system",
-        content: "Ticket BDM-19283 has been registered. Priority P2. Building A, Level 2, East Meeting Room.",
+        content: "Done. Ticket BDM-19284 is logged as Priority 1 and dispatched to the on-site technician. They'll be there shortly.",
         type: "result",
       },
     ],
