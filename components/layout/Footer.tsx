@@ -1,5 +1,7 @@
 import Image from "next/image";
 import { footerLinks } from "@/content/navigation";
+import aXtrLabsLogo from "@/public/brand/aXtrLabs_whiteFG.png";
+import nanosoftLogo from "@/public/brand/NanosoftWhite.svg";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
@@ -22,10 +24,10 @@ export function Footer() {
             {/* Partner logos */}
             <div className="mt-8 flex items-center gap-6">
               <a href="https://axtr.in" target="_blank" rel="noopener noreferrer" className="flex items-center opacity-50 hover:opacity-100 transition-opacity">
-                <Image src="/brand/aXtrLabs_whiteFG.png" alt="aXtrLabs" width={90} height={30} className="h-7 w-auto object-contain" />
+                <Image src={aXtrLabsLogo} alt="aXtrLabs" className="h-7 w-auto object-contain" />
               </a>
               <a href="https://nanosoft.ae" target="_blank" rel="noopener noreferrer" className="flex items-center opacity-50 hover:opacity-100 transition-opacity">
-                <Image src="/brand/NanosoftWhite.svg" alt="Nanosoft" width={90} height={30} className="h-7 w-auto object-contain" />
+                <Image src={nanosoftLogo} alt="Nanosoft" className="h-7 w-auto object-contain" />
               </a>
             </div>
           </div>
