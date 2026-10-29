@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { NAV_ITEMS, CTA_PRIMARY, SECTION_IDS } from "@/lib/constants";
 
 export function Navbar() {
@@ -96,7 +97,7 @@ export function Navbar() {
 
         {/* Desktop CTA */}
         <a
-          href={`#${SECTION_IDS.cta}`}
+          href="/login"
           className="hidden md:inline-flex items-center px-5 py-2 text-sm font-medium rounded-lg gold-gradient-bg text-obsidian hover:shadow-[0_0_20px_rgba(212,175,55,0.3)] transition-all duration-300"
         >
           {CTA_PRIMARY}
@@ -146,7 +147,7 @@ export function Navbar() {
               ))}
               <div className="mt-4 pt-4 border-t border-border">
                 <a
-                  href={`#${SECTION_IDS.cta}`}
+                  href="/login"
                   onClick={closeMobile}
                   className="block w-full text-center px-5 py-3 text-sm font-medium rounded-lg gold-gradient-bg text-obsidian"
                 >

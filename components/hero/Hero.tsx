@@ -50,7 +50,7 @@ export function Hero() {
             </p>
 
             <div className="animate-fade-in delay-400 mt-10 flex flex-wrap items-center gap-4">
-              <Button href={`#${SECTION_IDS.cta}`} variant="primary" size="lg">
+              <Button href="/login" variant="primary" size="lg">
                 {CTA_PRIMARY}
               </Button>
               <Button href={`#${SECTION_IDS.askAi}`} variant="secondary" size="lg">
