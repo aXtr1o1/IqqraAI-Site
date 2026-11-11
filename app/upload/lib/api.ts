@@ -4,7 +4,6 @@
  * State lives in memory and is mirrored to localStorage for the demo.
  */
 import { SOURCE_STATUS } from "./constants";
-import { analyzeModules } from "./mockAnalysis";
 import { buildModule, discoverFromFile } from "./parser";
 import { buildSampleModules } from "./sampleData";
 import type { ApiConfig, ModuleMeta, RelationshipMeta, Source } from "./types";
@@ -16,7 +15,8 @@ const STORED_ROWS_PER_MODULE = 100; // keep localStorage small; real backend sto
 let store: Source[] | null = null;
 
 function seedSource(): Source {
-  const { modules, relationships } = analyzeModules(buildSampleModules());
+  const modules = buildSampleModules();
+  const relationships: RelationshipMeta[] = [];
   const now = new Date().toISOString();
   return {
     id: uid("src"),
@@ -205,7 +205,8 @@ export async function runSemanticAnalysis(source: Source, onProgress: AnalysisPr
   const active = source.modules
     .filter((m) => m.included)
     .map((m) => ({ ...m, fields: m.fields.map((f) => ({ ...f })) }));
-  let { modules, relationships } = analyzeModules(active);
+  let modules = active;
+  let relationships: RelationshipMeta[] = source.relationships || [];
 
   // Invoke backend AI agent to generate dynamic module & field descriptions
   onProgress("AI Agent: Generating module & field descriptions...", 85);
@@ -240,15 +241,37 @@ export async function confirmSemantics(source: Source): Promise<Source> {
 }
 
 export async function saveSource(source: Source, onProgress: (label: string, pct: number) => void): Promise<Source> {
-  const steps = ["Saving source", "Saving module and field metadata", "Saving enums and relationships", "Writing data records"];
+  const steps = ["Saving source to PostgreSQL", "Saving module and field metadata", "Saving enums and relationships", "Writing data records to PostgreSQL"];
   for (let i = 0; i < steps.length; i += 1) {
     onProgress(steps[i], Math.round((i / steps.length) * 100));
-    await sleep(650);
+    await sleep(250);
   }
+
+  const backendBaseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
+  let savedId = source.id;
+  try {
+    const res = await fetch(`${backendBaseUrl}/api/source/save`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(source),
+    });
+    if (res.ok) {
+      const data = await res.json().catch(() => null);
+      if (data && data.source_id) {
+        savedId = String(data.source_id);
+      }
+    } else {
+      const err = await res.json().catch(() => ({ detail: "Database save error" }));
+      console.warn("Backend save warning:", err);
+    }
+  } catch (err) {
+    console.warn("Could not reach backend save, persisting locally:", err);
+  }
+
   onProgress("Done", 100);
   const { __file: _drop, ...rest } = source as Source & { __file?: File };
   void _drop;
-  const saved: Source = { ...rest, status: SOURCE_STATUS.SAVED, updatedAt: new Date().toISOString() };
+  const saved: Source = { ...rest, id: savedId, status: SOURCE_STATUS.SAVED, updatedAt: new Date().toISOString() };
   const list = load().filter((s) => s.id !== saved.id);
   store = [saved, ...list];
   persist();

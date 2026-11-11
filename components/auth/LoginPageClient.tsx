@@ -318,7 +318,7 @@ export function LoginPageClient() {
                       required
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      placeholder="e.g. sudharshan"
+                      placeholder="e.g. username"
                       className="w-full rounded-lg border border-border bg-carbon/90 py-2.5 pl-10 pr-3 text-sm text-text-primary placeholder:text-text-faint focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold/40 transition-colors"
                     />
                   </div>
@@ -510,7 +510,7 @@ export function LoginPageClient() {
                       required
                       value={signupUsername}
                       onChange={(e) => setSignupUsername(e.target.value)}
-                      placeholder="e.g. sudharshan"
+                      placeholder="e.g. username"
                       className="w-full rounded-lg border border-border bg-carbon/90 py-2.5 pl-10 pr-3 text-sm text-text-primary placeholder:text-text-faint focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold/40 transition-colors"
                     />
                   </div>
@@ -544,7 +544,7 @@ export function LoginPageClient() {
                       type="email"
                       value={signupEmail}
                       onChange={(e) => setSignupEmail(e.target.value)}
-                      placeholder="e.g. sudharshan@smartfm.ae"
+                      placeholder="e.g. username@smartfm.ae"
                       className="w-full rounded-lg border border-border bg-carbon/90 py-2.5 pl-10 pr-3 text-sm text-text-primary placeholder:text-text-faint focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold/40 transition-colors"
                     />
                   </div>

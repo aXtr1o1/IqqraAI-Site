@@ -1,6 +1,6 @@
 "use client";
 
-import { IconDatabase, IconMessageChatbot, IconMoon, IconPlus, IconSun } from "@tabler/icons-react";
+import { IconArrowLeft, IconDatabase, IconMessageChatbot, IconMoon, IconPlus, IconSun } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -38,12 +38,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <aside className="flex shrink-0 flex-row items-center gap-2 border-b bg-sidebar px-4 py-3 md:sticky md:top-0 md:h-screen md:w-60 md:flex-col md:items-stretch md:gap-1 md:border-b-0 md:border-r md:px-3 md:py-5">
-        <div className="flex items-center gap-2.5 md:mb-5 md:px-2">
+        <div className="flex items-center justify-between gap-2.5 md:mb-5 md:px-2">
+          <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-fill text-sm font-extrabold text-primary-ink">N</div>
           <div className="hidden leading-tight md:block">
             <div className="text-sm font-extrabold">Iqqra AI</div>
             <div className="text-xs text-muted">Source Upload</div>
           </div>
+        </div>
+        <Link
+          href="/"
+          title="Back to Overview"
+          className="flex h-7 w-7 items-center justify-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-text"
+        >
+          <IconArrowLeft size={16} />
+        </Link>
         </div>
 
         <nav className="flex flex-1 gap-1 md:flex-col md:flex-none">
