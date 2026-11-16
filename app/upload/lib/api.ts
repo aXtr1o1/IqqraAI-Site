@@ -207,6 +207,7 @@ export async function runSemanticAnalysis(source: Source, onProgress: AnalysisPr
     .map((m) => ({ ...m, fields: m.fields.map((f) => ({ ...f })) }));
   let modules = active;
   let relationships: RelationshipMeta[] = source.relationships || [];
+  let dbModules = source.dbModules || [];
 
   // Invoke backend AI agent to generate dynamic module & field descriptions
   onProgress("AI Agent: Generating module & field descriptions...", 85);
@@ -222,6 +223,12 @@ export async function runSemanticAnalysis(source: Source, onProgress: AnalysisPr
       if (data && Array.isArray(data.modules) && data.modules.length > 0) {
         modules = data.modules;
       }
+      if (data && Array.isArray(data.relationships) && data.relationships.length > 0) {
+        relationships = data.relationships;
+      }
+      if (data && Array.isArray(data.dbModules)) {
+        dbModules = data.dbModules;
+      }
     }
   } catch (err) {
     console.warn("AI description agent not reached, using structural descriptions:", err);
@@ -230,7 +237,7 @@ export async function runSemanticAnalysis(source: Source, onProgress: AnalysisPr
   onProgress("Finalizing semantic review", 100);
   await sleep(300);
 
-  return { ...source, modules, relationships, status: SOURCE_STATUS.ANALYZED, updatedAt: new Date().toISOString() };
+  return { ...source, modules, relationships, dbModules, status: SOURCE_STATUS.ANALYZED, updatedAt: new Date().toISOString() };
 }
 
 // ── Review 2 → Save (steps 5–6) ────────────────────────────────────────────
