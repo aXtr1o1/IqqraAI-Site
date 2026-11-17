@@ -781,10 +781,22 @@ export async function sendAdvanceQuery(
   try {
     // Only include user fields if they are non-empty — passing empty string
     // causes the backend to receive None and fetch ALL users' records (slow).
+    let clientName = "";
+    if (typeof window !== "undefined") {
+      clientName =
+        window.localStorage.getItem("clientName") ||
+        window.localStorage.getItem("loggedInUser") ||
+        "";
+    }
+
     const body: Record<string, any> = {
       query:      text,
       session_id: sessionId || "default",
     };
+    if (clientName) {
+      body.client_name = clientName;
+      body.clientName  = clientName;
+    }
     if (userName && String(userName).trim()) body.user_name = String(userName).trim();
     if (userId   && String(userId).trim())   body.user_id   = String(userId).trim();
 
@@ -887,6 +899,14 @@ export async function sendAdvanceAudioQuery(
 
     formData.append("file", audioBlob, `audio.${extension}`);
     formData.append("session_id", sessionId || "default");
+    let clientName = "";
+    if (typeof window !== "undefined") {
+      clientName =
+        window.localStorage.getItem("clientName") ||
+        window.localStorage.getItem("loggedInUser") ||
+        "";
+    }
+    if (clientName) formData.append("client_name", clientName);
     if (userName && String(userName).trim()) formData.append("user_name", String(userName).trim());
     if (userId   && String(userId).trim())   formData.append("user_id", String(userId).trim());
     if (audioDuration !== undefined) formData.append("audio_seconds", String(Math.ceil(audioDuration)));
