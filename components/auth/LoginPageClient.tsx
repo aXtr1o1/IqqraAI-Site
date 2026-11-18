@@ -91,9 +91,28 @@ export function LoginPageClient() {
           localStorage.setItem("iqqra_auth_token", data.token);
           if (data.user) {
             localStorage.setItem("iqqra_auth_user", JSON.stringify(data.user));
+            const org = (data.user.organization || "").trim();
+            const uidStr = String(data.user.id || "");
+            const uName = (data.user.username || data.user.name || username).trim();
+
+            if (!org) {
+              throw new Error("User record has no organization assigned. Please contact administrator.");
+            }
+
+            localStorage.setItem("clientName", org);
+            localStorage.setItem("loggedInUser", org);
+            localStorage.setItem("userName", uName);
+            if (uidStr) {
+              localStorage.setItem("userId", uidStr);
+            }
           }
-        } catch {
-          // Ignore localStorage errors
+        } catch (err: any) {
+          setStatusMessage({
+            type: "warning",
+            text: err?.message || "Failed to process login session.",
+          });
+          setIsLoading(false);
+          return;
         }
       }
 
@@ -129,6 +148,14 @@ export function LoginPageClient() {
       return;
     }
 
+    if (!organization.trim()) {
+      setStatusMessage({
+        type: "warning",
+        text: "Please provide your organization name.",
+      });
+      return;
+    }
+
     if (signupPassword !== confirmPassword) {
       setStatusMessage({
         type: "warning",
@@ -156,7 +183,7 @@ export function LoginPageClient() {
           username: signupUsername.trim(),
           email: signupEmail.trim() || undefined,
           password: signupPassword,
-          organization: organization.trim() || "SmartFM Core Facilities",
+          organization: organization.trim(),
         }),
       });
 
@@ -577,9 +604,10 @@ export function LoginPageClient() {
                       id="organization"
                       name="organization"
                       type="text"
+                      required
                       value={organization}
                       onChange={(e) => setOrganization(e.target.value)}
-                      placeholder="e.g. SmartFM Core Facilities"
+                      placeholder="e.g. Acme Corporation"
                       className="w-full rounded-lg border border-border bg-carbon/90 py-2.5 pl-10 pr-3 text-sm text-text-primary placeholder:text-text-faint focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold/40 transition-colors"
                     />
                   </div>

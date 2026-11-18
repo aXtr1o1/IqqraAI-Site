@@ -47,9 +47,9 @@ function load(): Source[] {
       return store;
     }
   } catch {
-    /* fall through to seed */
+    /* empty */
   }
-  store = [seedSource()];
+  store = [];
   persist();
   return store;
 }
@@ -84,8 +84,24 @@ export async function getSource(id: string): Promise<Source | null> {
 
 export async function deleteSource(id: string): Promise<void> {
   await sleep(150);
+  const found = load().find((s) => s.id === id);
   store = load().filter((s) => s.id !== id);
   persist();
+
+  if (found && typeof window !== "undefined") {
+    const clientName = window.localStorage.getItem("clientName") || window.localStorage.getItem("loggedInUser") || "";
+    if (clientName) {
+      try {
+        const backendBaseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
+        const serviceKey = found.name.toLowerCase().replace(/[^a-z0-9_]+/g, "_");
+        await fetch(`${backendBaseUrl}/api/source/${serviceKey}?client_name=${encodeURIComponent(clientName)}`, {
+          method: "DELETE",
+        });
+      } catch (err) {
+        console.warn("Could not delete source from backend:", err);
+      }
+    }
+  }
 }
 
 // ── Ingest + discovery (steps 1–2) ─────────────────────────────────────────
@@ -207,20 +223,57 @@ export async function runSemanticAnalysis(source: Source, onProgress: AnalysisPr
     .map((m) => ({ ...m, fields: m.fields.map((f) => ({ ...f })) }));
   let modules = active;
   let relationships: RelationshipMeta[] = source.relationships || [];
+  let dbModules = source.dbModules || [];
 
   // Invoke backend AI agent to generate dynamic module & field descriptions
   onProgress("AI Agent: Generating module & field descriptions...", 85);
   try {
+    let clientName = "";
+    let userId: number | string = 1;
+    if (typeof window !== "undefined") {
+      clientName =
+        window.localStorage.getItem("clientName") ||
+        window.localStorage.getItem("loggedInUser") ||
+        "";
+      const storedUser = window.localStorage.getItem("iqqra_auth_user");
+      if (storedUser) {
+        try {
+          const u = JSON.parse(storedUser);
+          if (u.organization) clientName = u.organization;
+          if (u.id) userId = u.id;
+        } catch {}
+      }
+      if (!clientName) {
+        clientName = window.localStorage.getItem("userName") || "";
+      }
+      const storedUid = window.localStorage.getItem("userId");
+      if (storedUid) userId = storedUid;
+    }
+
     const backendBaseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
-    const res = await fetch(`${backendBaseUrl}/api/source/generate-descriptions`, {
+    const genUrl = new URL(`${backendBaseUrl}/api/source/generate-descriptions`);
+    if (clientName) genUrl.searchParams.set("client_name", clientName);
+    if (userId) genUrl.searchParams.set("user_id", String(userId));
+
+    const res = await fetch(genUrl.toString(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ modules }),
+      body: JSON.stringify({
+        modules,
+        client_name: clientName,
+        user_id: Number(userId) || 1,
+      }),
     });
     if (res.ok) {
       const data = await res.json().catch(() => null);
       if (data && Array.isArray(data.modules) && data.modules.length > 0) {
         modules = data.modules;
+      }
+      if (data && Array.isArray(data.relationships) && data.relationships.length > 0) {
+        relationships = data.relationships;
+      }
+      if (data && Array.isArray(data.dbModules)) {
+        dbModules = data.dbModules;
       }
     }
   } catch (err) {
@@ -230,7 +283,7 @@ export async function runSemanticAnalysis(source: Source, onProgress: AnalysisPr
   onProgress("Finalizing semantic review", 100);
   await sleep(300);
 
-  return { ...source, modules, relationships, status: SOURCE_STATUS.ANALYZED, updatedAt: new Date().toISOString() };
+  return { ...source, modules, relationships, dbModules, status: SOURCE_STATUS.ANALYZED, updatedAt: new Date().toISOString() };
 }
 
 // ── Review 2 → Save (steps 5–6) ────────────────────────────────────────────
@@ -247,25 +300,70 @@ export async function saveSource(source: Source, onProgress: (label: string, pct
     await sleep(250);
   }
 
+  // Resolve user and organization from session
+  let clientName = "";
+  let userId: number | string = 1;
+  let authToken = "";
+
+  if (typeof window !== "undefined") {
+    clientName =
+      window.localStorage.getItem("clientName") ||
+      window.localStorage.getItem("loggedInUser") ||
+      "";
+    const storedUser = window.localStorage.getItem("iqqra_auth_user");
+    if (storedUser) {
+      try {
+        const u = JSON.parse(storedUser);
+        if (u.organization) clientName = u.organization;
+        if (u.id) userId = u.id;
+      } catch {}
+    }
+    if (!clientName) {
+      clientName = window.localStorage.getItem("userName") || "";
+    }
+    const storedUid = window.localStorage.getItem("userId");
+    if (storedUid) userId = storedUid;
+    authToken = window.localStorage.getItem("iqqra_auth_token") || "";
+  }
+
   const backendBaseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
   let savedId = source.id;
-  try {
-    const res = await fetch(`${backendBaseUrl}/api/source/save`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(source),
-    });
-    if (res.ok) {
-      const data = await res.json().catch(() => null);
-      if (data && data.source_id) {
-        savedId = String(data.source_id);
-      }
-    } else {
-      const err = await res.json().catch(() => ({ detail: "Database save error" }));
-      console.warn("Backend save warning:", err);
-    }
-  } catch (err) {
-    console.warn("Could not reach backend save, persisting locally:", err);
+
+  const url = new URL(`${backendBaseUrl}/api/source/save`);
+  if (clientName) url.searchParams.set("client_name", clientName);
+  if (userId) url.searchParams.set("user_id", String(userId));
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (authToken) {
+    headers["Authorization"] = `Bearer ${authToken}`;
+  }
+
+  const payload = {
+    ...source,
+    client_name: clientName,
+    user_id: Number(userId) || 1,
+    clientName,
+    userId: Number(userId) || 1,
+  };
+
+  const res = await fetch(url.toString(), {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Database save error" }));
+    const msg = err.detail || err.message || `Failed to save source (HTTP ${res.status})`;
+    console.error("❌ Backend save error:", msg);
+    throw new Error(msg);
+  }
+
+  const data = await res.json().catch(() => null);
+  if (data && data.source_id) {
+    savedId = String(data.source_id);
   }
 
   onProgress("Done", 100);

@@ -49,6 +49,12 @@ export interface RelationshipMeta {
   type: RelationshipType;
   description: string;
   aiSuggested: boolean;
+  fromModuleName?: string;
+  fromFieldName?: string;
+  toModuleName?: string;
+  toFieldName?: string;
+  confidence?: number;
+  status?: string;
 }
 
 export interface ApiConfig {
@@ -69,6 +75,7 @@ export interface Source {
   connectionConfig: ApiConfig | { fileName: string; sizeBytes: number } | null;
   modules: ModuleMeta[];
   relationships: RelationshipMeta[];
+  dbModules?: ModuleMeta[];
   createdAt: string;
   updatedAt: string;
 }
