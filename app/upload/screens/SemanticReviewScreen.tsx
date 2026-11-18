@@ -206,28 +206,67 @@ function FieldCard({ field: f, onPatch, onAccept }: { field: FieldMeta; onPatch:
 
 function RelationshipsPanel({ source, onChange }: { source: Source; onChange: (s: Source) => void }) {
   const modules = source.modules.filter((m) => m.included);
+  const dbModules = source.dbModules || [];
+
+  const cleanModName = (id: string, name?: string) => {
+    if (!name || name.toLowerCase().startsWith("sheet")) return id;
+    return name;
+  };
+
+  const localModuleOptions = modules.map((m) => ({ value: m.id, label: cleanModName(m.id, m.name) }));
+  const dbModuleOptions = dbModules
+    .filter((dbm) => !modules.some((m) => m.id === dbm.id))
+    .map((dbm) => ({ value: dbm.id, label: `${cleanModName(dbm.id, dbm.name)} (Database)` }));
+
+  const relExternalOptions = source.relationships
+    .filter((r) => r.toModuleName && !modules.some((m) => m.id === r.toModuleId) && !dbModules.some((m) => m.id === r.toModuleId))
+    .map((r) => ({ value: r.toModuleId, label: `${cleanModName(r.toModuleId, r.toModuleName)} (Database)` }))
+    .filter((v, i, a) => a.findIndex((t) => t.value === v.value) === i);
+
+  const moduleOptions = [...localModuleOptions, ...dbModuleOptions, ...relExternalOptions];
+
+  const fieldOptions = (moduleId: string) => {
+    const local = source.modules.find((x) => x.id === moduleId || x.name.toLowerCase() === moduleId.toLowerCase());
+    if (local) {
+      return (local.fields.filter((f) => f.included) ?? []).map((f) => ({ value: f.id, label: f.canonicalName || f.sourceName }));
+    }
+    const dbm = dbModules.find((x) => x.id === moduleId || x.name.toLowerCase() === moduleId.toLowerCase());
+    if (dbm && dbm.fields) {
+      return dbm.fields.map((f) => ({ value: f.id || f.sourceName, label: f.canonicalName || f.sourceName }));
+    }
+    const rel = source.relationships.find((r) => r.toModuleId === moduleId || r.fromModuleId === moduleId);
+    if (rel) {
+      const fId = rel.toModuleId === moduleId ? rel.toFieldId : rel.fromFieldId;
+      const fName = rel.toModuleId === moduleId ? rel.toFieldName : rel.fromFieldName;
+      if (fId) return [{ value: fId, label: fName || fId }];
+    }
+    return [];
+  };
 
   const add = () => {
-    const [a, b] = [modules[0], modules[1] ?? modules[0]];
-    if (!a) return;
+    const local = modules[0];
+    if (!local) return;
+    const target = dbModules[0] ?? modules[1] ?? local;
+    const toFields = fieldOptions(target.id);
+    const fromFld = local.fields.find((f) => f.included);
     const rel: RelationshipMeta = {
       id: uid("rel"),
-      fromModuleId: a.id,
-      fromFieldId: a.fields.find((f) => f.included)?.id ?? "",
-      toModuleId: b.id,
-      toFieldId: b.fields.find((f) => f.included)?.id ?? "",
+      fromModuleId: local.id,
+      fromModuleName: local.name,
+      fromFieldId: fromFld?.id ?? "",
+      fromFieldName: fromFld?.canonicalName || fromFld?.sourceName || "",
+      toModuleId: target.id,
+      toModuleName: target.name,
+      toFieldId: toFields[0]?.value ?? "",
+      toFieldName: toFields[0]?.label ?? "",
       type: "many-to-one",
       description: "",
+      confidence: 1.0,
+      status: "PROPOSED",
       aiSuggested: false,
     };
     onChange({ ...source, relationships: [...source.relationships, rel] });
   };
-
-  const fieldOptions = (moduleId: string) => {
-    const m = source.modules.find((x) => x.id === moduleId);
-    return (m?.fields.filter((f) => f.included) ?? []).map((f) => ({ value: f.id, label: f.canonicalName }));
-  };
-  const moduleOptions = modules.map((m) => ({ value: m.id, label: m.name }));
 
   return (
     <div className="mt-4 space-y-3">
@@ -246,13 +285,16 @@ function RelationshipsPanel({ source, onChange }: { source: Source; onChange: (s
         <Card key={r.id} className="p-4">
           <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
             <span className="font-bold">
-              {moduleName(source, r.fromModuleId)}.<span className="font-mono">{findField(source, r.fromModuleId, r.fromFieldId)?.canonicalName ?? "?"}</span>
+              {cleanModName(r.fromModuleId, r.fromModuleName || moduleName(source, r.fromModuleId))}.<span className="font-mono">{r.fromFieldName || (findField(source, r.fromModuleId, r.fromFieldId)?.canonicalName ?? r.fromFieldId ?? "?")}</span>
             </span>
             <IconArrowRight size={15} className="text-primary" />
             <span className="font-bold">
-              {moduleName(source, r.toModuleId)}.<span className="font-mono">{findField(source, r.toModuleId, r.toFieldId)?.canonicalName ?? "?"}</span>
+              {cleanModName(r.toModuleId, r.toModuleName || moduleName(source, r.toModuleId))}.<span className="font-mono">{r.toFieldName || (findField(source, r.toModuleId, r.toFieldId)?.canonicalName ?? r.toFieldId ?? "?")}</span>
             </span>
             <Badge tone="info">{r.type}</Badge>
+            {r.confidence && (
+              <Badge tone="success">{Math.round(r.confidence * 100)}% {r.status || "CONFIRMED"}</Badge>
+            )}
             
             <button aria-label="Remove relationship" onClick={() => onChange({ ...source, relationships: source.relationships.filter((x) => x.id !== r.id) })} className="ml-auto text-muted hover:text-danger">
               <IconTrash size={16} />
@@ -262,19 +304,81 @@ function RelationshipsPanel({ source, onChange }: { source: Source; onChange: (s
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div>
               <Label>From module</Label>
-              <Select value={r.fromModuleId} options={moduleOptions} onChange={(e) => onChange(patchRelationship(source, r.id, { fromModuleId: e.target.value, fromFieldId: fieldOptions(e.target.value)[0]?.value ?? "", aiSuggested: false }))} />
+              <Select
+                value={r.fromModuleId}
+                options={moduleOptions}
+                onChange={(e) => {
+                  const newModId = e.target.value;
+                  const newModName = moduleOptions.find((o) => o.value === newModId)?.label.replace(" (Database)", "") || newModId;
+                  const flds = fieldOptions(newModId);
+                  onChange(
+                    patchRelationship(source, r.id, {
+                      fromModuleId: newModId,
+                      fromModuleName: newModName,
+                      fromFieldId: flds[0]?.value ?? "",
+                      fromFieldName: flds[0]?.label ?? "",
+                      aiSuggested: false,
+                    })
+                  );
+                }}
+              />
             </div>
             <div>
               <Label>From field</Label>
-              <Select value={r.fromFieldId} options={fieldOptions(r.fromModuleId)} onChange={(e) => onChange(patchRelationship(source, r.id, { fromFieldId: e.target.value, aiSuggested: false }))} />
+              <Select
+                value={r.fromFieldId}
+                options={fieldOptions(r.fromModuleId)}
+                onChange={(e) => {
+                  const newFldId = e.target.value;
+                  const newFldName = fieldOptions(r.fromModuleId).find((o) => o.value === newFldId)?.label || newFldId;
+                  onChange(
+                    patchRelationship(source, r.id, {
+                      fromFieldId: newFldId,
+                      fromFieldName: newFldName,
+                      aiSuggested: false,
+                    })
+                  );
+                }}
+              />
             </div>
             <div>
               <Label>To module</Label>
-              <Select value={r.toModuleId} options={moduleOptions} onChange={(e) => onChange(patchRelationship(source, r.id, { toModuleId: e.target.value, toFieldId: fieldOptions(e.target.value)[0]?.value ?? "", aiSuggested: false }))} />
+              <Select
+                value={r.toModuleId}
+                options={moduleOptions}
+                onChange={(e) => {
+                  const newModId = e.target.value;
+                  const newModName = moduleOptions.find((o) => o.value === newModId)?.label.replace(" (Database)", "") || newModId;
+                  const flds = fieldOptions(newModId);
+                  onChange(
+                    patchRelationship(source, r.id, {
+                      toModuleId: newModId,
+                      toModuleName: newModName,
+                      toFieldId: flds[0]?.value ?? "",
+                      toFieldName: flds[0]?.label ?? "",
+                      aiSuggested: false,
+                    })
+                  );
+                }}
+              />
             </div>
             <div>
               <Label>To field</Label>
-              <Select value={r.toFieldId} options={fieldOptions(r.toModuleId)} onChange={(e) => onChange(patchRelationship(source, r.id, { toFieldId: e.target.value, aiSuggested: false }))} />
+              <Select
+                value={r.toFieldId}
+                options={fieldOptions(r.toModuleId)}
+                onChange={(e) => {
+                  const newFldId = e.target.value;
+                  const newFldName = fieldOptions(r.toModuleId).find((o) => o.value === newFldId)?.label || newFldId;
+                  onChange(
+                    patchRelationship(source, r.id, {
+                      toFieldId: newFldId,
+                      toFieldName: newFldName,
+                      aiSuggested: false,
+                    })
+                  );
+                }}
+              />
             </div>
             <div>
               <Label>Type</Label>

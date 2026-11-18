@@ -20,9 +20,22 @@ export function patchRelationship(source: Source, relId: string, patch: Partial<
 }
 
 export function findField(source: Source, moduleId: string, fieldId: string): FieldMeta | undefined {
-  return source.modules.find((m) => m.id === moduleId)?.fields.find((f) => f.id === fieldId);
+  const all = [...(source.modules || []), ...(source.dbModules || [])];
+  const mod = all.find((m) => m.id === moduleId || m.name.toLowerCase() === moduleId.toLowerCase());
+  return mod?.fields.find(
+    (f) =>
+      f.id === fieldId ||
+      f.canonicalName.toLowerCase() === fieldId.toLowerCase() ||
+      f.sourceName.toLowerCase() === fieldId.toLowerCase()
+  );
 }
 
 export function moduleName(source: Source, moduleId: string): string {
-  return source.modules.find((m) => m.id === moduleId)?.name ?? "?";
+  const all = [...(source.modules || []), ...(source.dbModules || [])];
+  const mod = all.find((m) => m.id === moduleId || m.name.toLowerCase() === moduleId.toLowerCase());
+  const name = mod?.name ?? moduleId ?? "?";
+  if (name.toLowerCase().startsWith("sheet") && mod?.id) {
+    return mod.id;
+  }
+  return name;
 }

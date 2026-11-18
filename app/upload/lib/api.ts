@@ -223,20 +223,57 @@ export async function runSemanticAnalysis(source: Source, onProgress: AnalysisPr
     .map((m) => ({ ...m, fields: m.fields.map((f) => ({ ...f })) }));
   let modules = active;
   let relationships: RelationshipMeta[] = source.relationships || [];
+  let dbModules = source.dbModules || [];
 
   // Invoke backend AI agent to generate dynamic module & field descriptions
   onProgress("AI Agent: Generating module & field descriptions...", 85);
   try {
+    let clientName = "";
+    let userId: number | string = 1;
+    if (typeof window !== "undefined") {
+      clientName =
+        window.localStorage.getItem("clientName") ||
+        window.localStorage.getItem("loggedInUser") ||
+        "";
+      const storedUser = window.localStorage.getItem("iqqra_auth_user");
+      if (storedUser) {
+        try {
+          const u = JSON.parse(storedUser);
+          if (u.organization) clientName = u.organization;
+          if (u.id) userId = u.id;
+        } catch {}
+      }
+      if (!clientName) {
+        clientName = window.localStorage.getItem("userName") || "";
+      }
+      const storedUid = window.localStorage.getItem("userId");
+      if (storedUid) userId = storedUid;
+    }
+
     const backendBaseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
-    const res = await fetch(`${backendBaseUrl}/api/source/generate-descriptions`, {
+    const genUrl = new URL(`${backendBaseUrl}/api/source/generate-descriptions`);
+    if (clientName) genUrl.searchParams.set("client_name", clientName);
+    if (userId) genUrl.searchParams.set("user_id", String(userId));
+
+    const res = await fetch(genUrl.toString(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ modules }),
+      body: JSON.stringify({
+        modules,
+        client_name: clientName,
+        user_id: Number(userId) || 1,
+      }),
     });
     if (res.ok) {
       const data = await res.json().catch(() => null);
       if (data && Array.isArray(data.modules) && data.modules.length > 0) {
         modules = data.modules;
+      }
+      if (data && Array.isArray(data.relationships) && data.relationships.length > 0) {
+        relationships = data.relationships;
+      }
+      if (data && Array.isArray(data.dbModules)) {
+        dbModules = data.dbModules;
       }
     }
   } catch (err) {
@@ -246,7 +283,7 @@ export async function runSemanticAnalysis(source: Source, onProgress: AnalysisPr
   onProgress("Finalizing semantic review", 100);
   await sleep(300);
 
-  return { ...source, modules, relationships, status: SOURCE_STATUS.ANALYZED, updatedAt: new Date().toISOString() };
+  return { ...source, modules, relationships, dbModules, status: SOURCE_STATUS.ANALYZED, updatedAt: new Date().toISOString() };
 }
 
 // ── Review 2 → Save (steps 5–6) ────────────────────────────────────────────
