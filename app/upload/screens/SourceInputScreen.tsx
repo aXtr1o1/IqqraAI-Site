@@ -2,7 +2,7 @@
 
 import { IconApi, IconCloudUpload, IconFileSpreadsheet, IconFileTypeCsv, IconPlugConnected, IconPlus, IconX } from "@tabler/icons-react";
 import { useRef, useState } from "react";
-import { connectApiSource, testApiConnection, uploadFileSource } from "@/app/upload/lib/api";
+import { connectApiSource, extractEntityNameFromUrl, testApiConnection, uploadFileSource } from "@/app/upload/lib/api";
 import type { ApiConfig, Source, SourceType } from "@/app/upload/lib/types";
 import { cx, formatBytes } from "@/app/upload/lib/utils";
 import { Button, Card, ErrorNote, Input, Label, Select, Textarea } from "../components/ui";
@@ -71,7 +71,11 @@ export function SourceInputScreen({ onSubmit }: { onSubmit: (source: Source) => 
   const runTest = async () => {
     setTesting(true);
     const cleanApi = { ...api, headers: api.headers.filter((h) => h.key.trim() !== "") };
-    setTest(await testApiConnection(cleanApi));
+    const res = await testApiConnection(cleanApi);
+    setTest(res);
+    if (res.ok && res.suggestedName && !name.trim()) {
+      setName(res.suggestedName);
+    }
     setTesting(false);
   };
 
@@ -165,7 +169,17 @@ export function SourceInputScreen({ onSubmit }: { onSubmit: (source: Source) => 
               </div>
               <div>
                 <Label>Endpoint URL</Label>
-                <Input value={api.url} onChange={(e) => setApi({ ...api, url: e.target.value })} placeholder="https://api.example.com/v1/records" />
+                <Input
+                  value={api.url}
+                  onChange={(e) => setApi({ ...api, url: e.target.value })}
+                  onBlur={() => {
+                    if (!name.trim() && api.url.trim()) {
+                      const derived = extractEntityNameFromUrl(api.url.trim());
+                      if (derived) setName(derived);
+                    }
+                  }}
+                  placeholder="https://api.example.com/v1/records"
+                />
               </div>
             </div>
                         <div>
