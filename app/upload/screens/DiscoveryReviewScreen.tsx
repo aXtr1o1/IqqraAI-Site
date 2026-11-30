@@ -1,12 +1,29 @@
 "use client";
 
+import { IconAlertCircle } from "@tabler/icons-react";
 import { useState } from "react";
 import { DATA_TYPES } from "@/app/upload/lib/constants";
 import { patchField, patchModule } from "@/app/upload/lib/sourceEdit";
-import type { DataType, Source } from "@/app/upload/lib/types";
+import type { DataType, ModuleMeta, Source } from "@/app/upload/lib/types";
 import { cx } from "@/app/upload/lib/utils";
 import { ModuleList, SampleRows } from "../components/ModuleList";
 import { Button, Card, Input, Label, Select, Toggle } from "../components/ui";
+
+function getModuleNameWarning(mod: ModuleMeta, included: ModuleMeta[]): string {
+  const trimmed = mod.name.trim();
+  if (!trimmed) return "Module name is required.";
+  if (/^sheet\s*\d*$/i.test(trimmed)) {
+    return `Please rename default "${trimmed}" to a descriptive table name (e.g. Orders, Customers).`;
+  }
+  const normalizedKey = trimmed.toLowerCase().replace(/\s+/g, "_");
+  const isDuplicate = included.some(
+    (other) => other.id !== mod.id && other.name.trim().toLowerCase().replace(/\s+/g, "_") === normalizedKey,
+  );
+  if (isDuplicate) {
+    return `Duplicate module name "${trimmed}". Each included module must have a unique name.`;
+  }
+  return "";
+}
 
 /** Step 3 — Human confirmation 1: correct the discovered structure before AI analysis. */
 export function DiscoveryReviewScreen({
@@ -26,6 +43,9 @@ export function DiscoveryReviewScreen({
   const includedFields = includedModules.reduce((n, m) => n + m.fields.filter((f) => f.included).length, 0);
 
   if (!active) return null;
+
+  const invalidModules = includedModules.filter((m) => getModuleNameWarning(m, includedModules) !== "");
+  const activeNameWarning = active.included ? getModuleNameWarning(active, includedModules) : "";
 
   return (
     <div>
@@ -50,7 +70,18 @@ export function DiscoveryReviewScreen({
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Label>Module name</Label>
-                <Input value={active.name} onChange={(e) => onChange(patchModule(source, active.id, { name: e.target.value }))} />
+                <Input
+                  value={active.name}
+                  aria-invalid={Boolean(activeNameWarning)}
+                  className={activeNameWarning ? "border-danger focus:border-danger" : ""}
+                  onChange={(e) => onChange(patchModule(source, active.id, { name: e.target.value }))}
+                />
+                {activeNameWarning && (
+                  <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-danger">
+                    <IconAlertCircle size={14} className="shrink-0" />
+                    <span>{activeNameWarning}</span>
+                  </p>
+                )}
               </div>
               <div>
                 <Label>Source reference</Label>
@@ -104,11 +135,17 @@ export function DiscoveryReviewScreen({
             <Button variant="ghost" onClick={onBack}>
               Back to source
             </Button>
-            <div className="flex items-center gap-3">
-              <span className="hidden text-xs text-muted sm:inline">
-                {includedModules.length} modules · {includedFields} fields selected
-              </span>
-              <Button variant="primary" onClick={onContinue} disabled={includedFields === 0}>
+            <div className="flex flex-wrap items-center gap-3">
+              {invalidModules.length > 0 ? (
+                <span className="text-xs font-medium text-danger">
+                  Rename {invalidModules.map((m) => `"${m.name.trim() || "Untitled"}"`).join(", ")}
+                </span>
+              ) : (
+                <span className="hidden text-xs text-muted sm:inline">
+                  {includedModules.length} modules · {includedFields} fields selected
+                </span>
+              )}
+              <Button variant="primary" onClick={onContinue} disabled={includedFields === 0 || invalidModules.length > 0}>
                 Confirm and run AI analysis
               </Button>
             </div>

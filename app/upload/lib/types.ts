@@ -67,12 +67,21 @@ export interface ApiConfig {
   body?: string;
 }
 
+export interface FileSourceSummary {
+  fileName: string;
+  sizeBytes: number;
+}
+
+export interface FileSourceConfig extends FileSourceSummary {
+  files?: FileSourceSummary[];
+}
+
 export interface Source {
   id: string;
   name: string;
   type: SourceType;
   status: SourceStatus;
-  connectionConfig: ApiConfig | { fileName: string; sizeBytes: number } | null;
+  connectionConfig: ApiConfig | ApiConfig[] | FileSourceConfig | FileSourceSummary[] | null;
   modules: ModuleMeta[];
   relationships: RelationshipMeta[];
   dbModules?: ModuleMeta[];
