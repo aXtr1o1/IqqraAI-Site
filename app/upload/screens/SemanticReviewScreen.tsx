@@ -208,10 +208,7 @@ function RelationshipsPanel({ source, onChange }: { source: Source; onChange: (s
   const modules = source.modules.filter((m) => m.included);
   const dbModules = source.dbModules || [];
 
-  const cleanModName = (id: string, name?: string) => {
-    if (!name || name.toLowerCase().startsWith("sheet")) return id;
-    return name;
-  };
+  const cleanModName = (id: string, name?: string) => name || id;
 
   const localModuleOptions = modules.map((m) => ({ value: m.id, label: cleanModName(m.id, m.name) }));
   const dbModuleOptions = dbModules
