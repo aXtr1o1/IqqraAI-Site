@@ -56,8 +56,8 @@ export function parseGraphData(text: string): GraphData | null {
     });
 
     // Only return GraphData if type === "graph" — prevents confusion with large_dataset
-    if (inner?.type !== "graph") {
-      console.warn("❌ Not a graph response. Type:", inner?.type);
+    if (inner?.type !== "graph" || !Array.isArray(inner?.records) || inner.records.length === 0) {
+      console.warn("❌ Not a valid graph response. Type:", inner?.type);
       return null;
     }
 
@@ -436,7 +436,20 @@ export function BarChartRenderer({ graphData, currentChartType, onChartTypeChang
       </div>
 
       {/* Context summary shown above chart — from backend */}
-      <div className="graph-context-summary" style={{ paddingRight: '40px', marginBottom: '32px' }}>
+      <div
+        className="graph-context-summary"
+        style={{
+          backgroundColor: 'rgba(255, 255, 255, 0.03)',
+          border: '1px solid rgba(255, 215, 0, 0.2)',
+          borderRadius: '8px',
+          padding: '12px 44px 12px 16px',
+          marginBottom: '24px',
+          fontSize: '14px',
+          lineHeight: '1.6',
+          fontWeight: 400,
+          color: 'var(--color-text, #e5e7eb)',
+        }}
+      >
         {graphData.context_summary}
       </div>
 
@@ -566,7 +579,20 @@ export function HorizontalBarChartRenderer({ graphData, currentChartType, onChar
       </div>
 
       {/* Context summary shown above chart — from backend */}
-      <div className="graph-context-summary" style={{ paddingRight: '40px', marginBottom: '32px' }}>
+      <div
+        className="graph-context-summary"
+        style={{
+          backgroundColor: 'rgba(255, 255, 255, 0.03)',
+          border: '1px solid rgba(255, 215, 0, 0.2)',
+          borderRadius: '8px',
+          padding: '12px 44px 12px 16px',
+          marginBottom: '24px',
+          fontSize: '14px',
+          lineHeight: '1.6',
+          fontWeight: 400,
+          color: 'var(--color-text, #e5e7eb)',
+        }}
+      >
         {graphData.context_summary}
       </div>
 
@@ -697,7 +723,20 @@ export function LineChartRenderer({ graphData, currentChartType, onChartTypeChan
       </div>
 
       {/* Context summary shown above chart — from backend */}
-      <div className="graph-context-summary" style={{ paddingRight: '40px', marginBottom: '32px' }}>
+      <div
+        className="graph-context-summary"
+        style={{
+          backgroundColor: 'rgba(255, 255, 255, 0.03)',
+          border: '1px solid rgba(255, 215, 0, 0.2)',
+          borderRadius: '8px',
+          padding: '12px 44px 12px 16px',
+          marginBottom: '24px',
+          fontSize: '14px',
+          lineHeight: '1.6',
+          fontWeight: 400,
+          color: 'var(--color-text, #e5e7eb)',
+        }}
+      >
         {graphData.context_summary}
       </div>
 
@@ -837,7 +876,20 @@ export function PieChartRenderer({ graphData, currentChartType, onChartTypeChang
       </div>
 
       {/* Context summary shown above chart — from backend */}
-      <div className="graph-context-summary" style={{ paddingRight: '40px', marginBottom: '32px' }}>
+      <div
+        className="graph-context-summary"
+        style={{
+          backgroundColor: 'rgba(255, 255, 255, 0.03)',
+          border: '1px solid rgba(255, 215, 0, 0.2)',
+          borderRadius: '8px',
+          padding: '12px 44px 12px 16px',
+          marginBottom: '24px',
+          fontSize: '14px',
+          lineHeight: '1.6',
+          fontWeight: 400,
+          color: 'var(--color-text, #e5e7eb)',
+        }}
+      >
         {graphData.context_summary}
       </div>
 
