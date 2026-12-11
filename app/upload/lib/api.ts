@@ -1,48 +1,19 @@
 /**
- * Mock API layer. Every screen talks to the "backend" only through these
- * functions, so REST or GraphQL can replace this file without touching the UI.
- * State lives in memory and is mirrored to localStorage for the demo.
+ * Backend API client for source upload, discovery, semantic analysis, and persistence.
  */
 import { SOURCE_STATUS } from "./constants";
-import { buildModule, discoverFromFile } from "./parser";
+import { buildModule } from "./parser";
 import type { ApiConfig, ModuleMeta, RelationshipMeta, Source } from "./types";
-import { sleep, uid } from "./utils";
+import { uid } from "./utils";
 
-const STORAGE_KEY = "nanosoft-schema-sources-v1";
-const STORED_ROWS_PER_MODULE = 100; // keep localStorage small; real backend stores everything
-
-let store: Source[] | null = null;
-
-function load(): Source[] {
-  if (store) return store;
-  try {
-    const raw = typeof window !== "undefined" ? window.localStorage.getItem(STORAGE_KEY) : null;
-    if (raw) {
-      store = JSON.parse(raw) as Source[];
-      return store;
-    }
-  } catch {
-    /* empty */
+function buildBackendUrl(path: string): URL {
+  const backendBaseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
+  if (backendBaseUrl) {
+    return new URL(`${backendBaseUrl}${path}`);
   }
-  store = [];
-  persist();
-  return store;
+  const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost";
+  return new URL(path, origin);
 }
-
-function persist() {
-  if (!store || typeof window === "undefined") return;
-  try {
-    const slim = store.map((s) => ({
-      ...s,
-      modules: s.modules.map((m) => ({ ...m, records: m.records.slice(0, STORED_ROWS_PER_MODULE) })),
-    }));
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
-  } catch {
-    /* storage full or blocked — in-memory copy still works */
-  }
-}
-
-const clone = <T,>(v: T): T => structuredClone(v);
 
 // ── Sources ────────────────────────────────────────────────────────────────
 
@@ -61,24 +32,15 @@ export async function listSources(): Promise<Source[]> {
     if (!clientName) clientName = window.localStorage.getItem("clientName") || window.localStorage.getItem("userName") || "";
     if (!userId) userId = window.localStorage.getItem("userId") || "";
   }
-  const backendBaseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
-  if (backendBaseUrl) {
-    try {
-      const url = new URL(`${backendBaseUrl}/api/source/list`);
-      if (clientName) url.searchParams.set("client_name", clientName);
-      if (userId) url.searchParams.set("user_id", String(userId));
-      const res = await fetch(url.toString());
-      if (res.ok) {
-        const data = await res.json();
-        if (data && Array.isArray(data.sources)) {
-          return data.sources as Source[];
-        }
-      }
-    } catch (e) {
-      console.warn("Could not fetch sources from backend DB:", e);
-    }
+  const url = buildBackendUrl("/api/source/list");
+  if (clientName) url.searchParams.set("client_name", clientName);
+  if (userId) url.searchParams.set("user_id", String(userId));
+  const res = await fetch(url.toString());
+  if (!res.ok) {
+    throw new Error(`Failed to fetch sources from backend (${res.status})`);
   }
-  return clone(load()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const data = await res.json();
+  return data && Array.isArray(data.sources) ? (data.sources as Source[]) : [];
 }
 
 export async function getSource(id: string): Promise<Source | null> {
@@ -96,30 +58,21 @@ export async function getSource(id: string): Promise<Source | null> {
     if (!clientName) clientName = window.localStorage.getItem("clientName") || window.localStorage.getItem("userName") || "";
     if (!userId) userId = window.localStorage.getItem("userId") || "";
   }
-  const backendBaseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
-  if (backendBaseUrl) {
-    try {
-      const url = new URL(`${backendBaseUrl}/api/source/${encodeURIComponent(id)}`);
-      if (clientName) url.searchParams.set("client_name", clientName);
-      if (userId) url.searchParams.set("user_id", String(userId));
-      const res = await fetch(url.toString());
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.id) {
-          return data as Source;
-        }
-      }
-    } catch (e) {
-      console.warn("Could not fetch source detail from backend DB:", e);
-    }
+  const url = buildBackendUrl(`/api/source/${encodeURIComponent(id)}`);
+  if (clientName) url.searchParams.set("client_name", clientName);
+  if (userId) url.searchParams.set("user_id", String(userId));
+  const res = await fetch(url.toString());
+  if (res.status === 404) {
+    return null;
   }
-  const found = load().find((s) => s.id === id);
-  return found ? clone(found) : null;
+  if (!res.ok) {
+    throw new Error(`Failed to fetch source detail from backend (${res.status})`);
+  }
+  const data = await res.json();
+  return data && data.id ? (data as Source) : null;
 }
 
 export async function deleteSource(id: string): Promise<void> {
-  await sleep(150);
-
   if (typeof window !== "undefined") {
     let clientName = "";
     const storedUser = window.localStorage.getItem("iqqra_auth_user");
@@ -133,35 +86,31 @@ export async function deleteSource(id: string): Promise<void> {
       clientName = window.localStorage.getItem("clientName") || window.localStorage.getItem("userName") || "";
     }
 
-    const backendBaseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
-    if (backendBaseUrl) {
-      if (!clientName) {
-        throw new Error("Organization name is required to delete a source.");
-      }
-      const authToken = window.localStorage.getItem("iqqra_auth_token") || "";
-      const headers: Record<string, string> = {};
-      if (authToken) {
-        headers["Authorization"] = `Bearer ${authToken}`;
-      }
-      const res = await fetch(`${backendBaseUrl}/api/source/${encodeURIComponent(id)}?client_name=${encodeURIComponent(clientName)}`, {
+    if (!clientName) {
+      throw new Error("Organization name is required to delete a source.");
+    }
+    const authToken = window.localStorage.getItem("iqqra_auth_token") || "";
+    const headers: Record<string, string> = {};
+    if (authToken) {
+      headers["Authorization"] = `Bearer ${authToken}`;
+    }
+    const res = await fetch(
+      buildBackendUrl(`/api/source/${encodeURIComponent(id)}?client_name=${encodeURIComponent(clientName)}`),
+      {
         method: "DELETE",
         headers,
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || `Failed to delete source (HTTP ${res.status})`);
       }
+    );
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Failed to delete source (HTTP ${res.status})`);
     }
   }
-
-  store = load().filter((s) => s.id !== id);
-  persist();
 }
 
 // ── Ingest + discovery (steps 1–2) ─────────────────────────────────────────
 
 export async function uploadFileSource(fileOrFiles: File | File[], type: "csv" | "excel", name: string): Promise<Source> {
-  await sleep(500); // pretend upload
   const now = new Date().toISOString();
   const files = Array.isArray(fileOrFiles) ? fileOrFiles : [fileOrFiles];
   const primaryFile = files[0];
@@ -243,7 +192,6 @@ export function extractEntityNameFromUrl(rawUrl: string): string {
 }
 
 export async function connectApiSource(config: ApiConfig | ApiConfig[], name: string): Promise<Source> {
-  await sleep(500);
   const now = new Date().toISOString();
   const firstUrl = Array.isArray(config) ? config[0]?.url || "" : config.url;
   const dynamicName = name.trim() || extractEntityNameFromUrl(firstUrl) || "REST API";
@@ -303,7 +251,7 @@ export async function discoverSource(source: Source): Promise<Source> {
       ? [rawConfig as ApiConfig]
       : [];
 
-    if (configs.length > 0 && process.env.NEXT_PUBLIC_USE_MOCKS !== "true") {
+    if (configs.length > 0) {
       const backendBaseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
       modules = [];
       for (const apiConfig of configs) {
@@ -343,9 +291,22 @@ export async function discoverSource(source: Source): Promise<Source> {
     modules = [];
     const usedNames = new Set<string>();
 
+    const backendBaseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
+
     for (const f of filesToDiscover) {
       try {
-        const discoveredMods = await discoverFromFile(f, source.type);
+        const formData = new FormData();
+        formData.append("file", f);
+        const endpoint = source.type === "csv" ? "csv" : "excel";
+        const res = await fetch(`${backendBaseUrl}/api/source/${endpoint}/upload`, {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          throw new Error(data.detail || data.message || `HTTP ${res.status}: Failed to parse ${source.type.toUpperCase()} file.`);
+        }
+        const discoveredMods: ModuleMeta[] = Array.isArray(data.modules) ? data.modules : data.module ? [data.module] : [];
         for (const mod of discoveredMods) {
           // Disambiguate duplicate module names across multiple files
           let uniqueName = mod.name;
@@ -368,7 +329,6 @@ export async function discoverSource(source: Source): Promise<Source> {
 // ── Review 1 → Analyze (steps 3–4) ─────────────────────────────────────────
 
 export async function markReviewed(source: Source): Promise<Source> {
-  await sleep(250);
   return { ...source, status: SOURCE_STATUS.REVIEWED, updatedAt: new Date().toISOString() };
 }
 
@@ -384,7 +344,6 @@ export async function runSemanticAnalysis(source: Source, onProgress: AnalysisPr
   ];
   for (let i = 0; i < stages.length; i += 1) {
     onProgress(stages[i], Math.round((i / (stages.length + 1)) * 100));
-    await sleep(400);
   }
 
   const active = source.modules
@@ -419,8 +378,7 @@ export async function runSemanticAnalysis(source: Source, onProgress: AnalysisPr
       if (storedUid) userId = storedUid;
     }
 
-    const backendBaseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
-    const genUrl = new URL(`${backendBaseUrl}/api/source/generate-descriptions`);
+    const genUrl = buildBackendUrl("/api/source/generate-descriptions");
     if (clientName) genUrl.searchParams.set("client_name", clientName);
     if (userId) genUrl.searchParams.set("user_id", String(userId));
 
@@ -433,24 +391,26 @@ export async function runSemanticAnalysis(source: Source, onProgress: AnalysisPr
         user_id: userId ? Number(userId) : undefined,
       }),
     });
-    if (res.ok) {
-      const data = await res.json().catch(() => null);
-      if (data && Array.isArray(data.modules) && data.modules.length > 0) {
-        modules = data.modules;
-      }
-      if (data && Array.isArray(data.relationships) && data.relationships.length > 0) {
-        relationships = data.relationships;
-      }
-      if (data && Array.isArray(data.dbModules)) {
-        dbModules = data.dbModules;
-      }
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      throw new Error(`Semantic analysis failed (${res.status}): ${errText || res.statusText}`);
+    }
+    const data = await res.json().catch(() => null);
+    if (data && Array.isArray(data.modules) && data.modules.length > 0) {
+      modules = data.modules;
+    }
+    if (data && Array.isArray(data.relationships) && data.relationships.length > 0) {
+      relationships = data.relationships;
+    }
+    if (data && Array.isArray(data.dbModules)) {
+      dbModules = data.dbModules;
     }
   } catch (err) {
-    console.warn("AI description agent not reached, using structural descriptions:", err);
+    console.error("Semantic analysis failed:", err);
+    throw err;
   }
 
   onProgress("Finalizing semantic review", 100);
-  await sleep(300);
 
   return { ...source, modules, relationships, dbModules, status: SOURCE_STATUS.ANALYZED, updatedAt: new Date().toISOString() };
 }
@@ -458,7 +418,6 @@ export async function runSemanticAnalysis(source: Source, onProgress: AnalysisPr
 // ── Review 2 → Save (steps 5–6) ────────────────────────────────────────────
 
 export async function confirmSemantics(source: Source): Promise<Source> {
-  await sleep(250);
   return { ...source, status: SOURCE_STATUS.CONFIRMED, updatedAt: new Date().toISOString() };
 }
 
@@ -466,7 +425,6 @@ export async function saveSource(source: Source, onProgress: (label: string, pct
   const steps = ["Saving source to PostgreSQL", "Saving module and field metadata", "Saving enums and relationships", "Writing data records to PostgreSQL"];
   for (let i = 0; i < steps.length; i += 1) {
     onProgress(steps[i], Math.round((i / steps.length) * 100));
-    await sleep(250);
   }
 
   // Resolve user and organization from session
@@ -499,10 +457,9 @@ export async function saveSource(source: Source, onProgress: (label: string, pct
     }
   }
 
-  const backendBaseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
   let savedId = source.id;
 
-  const url = new URL(`${backendBaseUrl}/api/source/save`);
+  const url = buildBackendUrl("/api/source/save");
   if (clientName) url.searchParams.set("client_name", clientName);
   if (userId) url.searchParams.set("user_id", String(userId));
 
@@ -544,10 +501,7 @@ export async function saveSource(source: Source, onProgress: (label: string, pct
   void _drop;
   void _dropFiles;
   const saved: Source = { ...rest, id: savedId, status: SOURCE_STATUS.SAVED, updatedAt: new Date().toISOString() };
-  const list = load().filter((s) => s.id !== saved.id);
-  store = [saved, ...list];
-  persist();
-  return clone(saved);
+  return saved;
 }
 
 export type { RelationshipMeta };

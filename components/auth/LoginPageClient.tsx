@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useCallback, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Captcha } from "@/components/auth/captcha";
 
 const BACKEND_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
+const CAPTCHA_VERIFY_URL = "https://pocservice.smartfm.cloud/FPX3S3";
 
 export function LoginPageClient() {
   const router = useRouter();
@@ -29,6 +31,10 @@ export function LoginPageClient() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [captchaText, setCaptchaText] = useState("");
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const [captchaReady, setCaptchaReady] = useState(false);
+  const [captchaRefreshToken, setCaptchaRefreshToken] = useState(0);
 
   // Sign Up States
   const [signupUsername, setSignupUsername] = useState("");
@@ -45,6 +51,15 @@ export function LoginPageClient() {
     type: "info" | "success" | "warning";
     text: string;
   } | null>(null);
+
+  const handleCaptchaChange = useCallback(
+    (answer: string, text: string, ready: boolean) => {
+      setCaptchaAnswer(answer);
+      setCaptchaText(text);
+      setCaptchaReady(ready);
+    },
+    [],
+  );
 
   const handleFillDemo = () => {
     setUsername("admin");
@@ -66,10 +81,59 @@ export function LoginPageClient() {
       return;
     }
 
+    if (!captchaAnswer.trim()) {
+      setStatusMessage({ type: "warning", text: "Enter the CAPTCHA shown above." });
+      return;
+    }
+    /* Temporarily hashed out until CAPTCHA_VERIFY_URL (FPX3S3) is live:
+    if (!captchaReady || !captchaText) {
+      setStatusMessage({
+        type: "warning",
+        text: "CAPTCHA verification is unavailable: the challenge response did not provide the required txt value.",
+      });
+      return;
+    }
+    */
+
     setIsLoading(true);
     setStatusMessage(null);
 
     try {
+      /* Temporarily hashed out until CAPTCHA_VERIFY_URL (FPX3S3) is live:
+      const captchaResponse = await fetch(CAPTCHA_VERIFY_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          txt: captchaText,
+        },
+        body: JSON.stringify({ data: { p1: captchaAnswer.trim() } }),
+      });
+      const captchaResult: unknown = await captchaResponse.json().catch(() => null);
+      if (!captchaResponse.ok) {
+        const detail =
+          captchaResult &&
+          typeof captchaResult === "object" &&
+          "detail" in captchaResult &&
+          typeof captchaResult.detail === "string"
+            ? captchaResult.detail
+            : `CAPTCHA verification endpoint returned HTTP ${captchaResponse.status}.`;
+        throw new Error(detail);
+      }
+      if (
+        !captchaResult ||
+        typeof captchaResult !== "object" ||
+        !("success" in captchaResult) ||
+        captchaResult.success !== true
+      ) {
+        setStatusMessage({
+          type: "warning",
+          text: "CAPTCHA answer was not confirmed as correct. Please try again.",
+        });
+        setCaptchaRefreshToken((value) => value + 1);
+        return;
+      }
+      */
+
       const res = await fetch(`${BACKEND_URL}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -127,11 +191,11 @@ export function LoginPageClient() {
         window.location.href = "/upload";
       }, 400);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Unable to reach backend on port 8001.";
-      setStatusMessage({
-        type: "warning",
-        text: msg,
-      });
+      const msg = err instanceof Error ? err.message : "Unable to verify CAPTCHA.";
+      setStatusMessage({ type: "warning", text: msg });
+      if (msg.includes("CAPTCHA") || msg.includes("404")) {
+        setCaptchaRefreshToken((value) => value + 1);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -455,6 +519,11 @@ export function LoginPageClient() {
                     Auto-fill demo
                   </button>
                 </div>
+
+                <Captcha
+                  refreshToken={captchaRefreshToken}
+                  onChange={handleCaptchaChange}
+                />
 
                 {/* Status feedback */}
                 {statusMessage && (

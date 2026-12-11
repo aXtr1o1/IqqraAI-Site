@@ -8,7 +8,6 @@ import { STATUS_LABEL, STATUS_TONE } from "@/app/upload/lib/constants";
 import { findField, moduleName } from "@/app/upload/lib/sourceEdit";
 import type { Source } from "@/app/upload/lib/types";
 import { formatDate } from "@/app/upload/lib/utils";
-import { ModuleList } from "../components/ModuleList";
 import { Badge, Button, Card, EmptyState, Input, Label, PageHeader, Tabs } from "../components/ui";
 
 type Tab = "modules" | "fields" | "enums" | "relationships" | "records" | "json";
@@ -23,13 +22,32 @@ export function SourceDetailScreen({ sourceId }: { sourceId: string }) {
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    getSource(sourceId).then((s) => {
-      setSource(s);
-      if (s?.modules[0]) setActiveId(s.modules[0].id);
-    });
+    let cancelled = false;
+    getSource(sourceId)
+      .then((s) => {
+        if (cancelled) return;
+        setSource(s);
+        if (s?.modules[0]) setActiveId(s.modules[0].id);
+      })
+      .catch(() => {
+        if (!cancelled) setSource(null);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [sourceId]);
 
   const active = source?.modules.find((m) => m.id === activeId) ?? source?.modules[0];
+
+  const activeRelationships = useMemo(
+    () =>
+      active
+        ? source?.relationships.filter(
+            (r) => r.fromModuleId === active.id || r.toModuleId === active.id
+          ) ?? []
+        : source?.relationships ?? [],
+    [source, active]
+  );
 
   const filteredRecords = useMemo(() => {
     if (!active) return [];
@@ -54,14 +72,19 @@ export function SourceDetailScreen({ sourceId }: { sourceId: string }) {
 
   const pageCount = Math.max(1, Math.ceil(filteredRecords.length / PAGE_SIZE));
   const pageRows = filteredRecords.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-  const allFields = source.modules.flatMap((m) => m.fields.filter((f) => f.included).map((f) => ({ m, f })));
+  const allFields = active ? active.fields.filter((f) => f.included).map((f) => ({ m: active, f })) : [];
   const allEnums = allFields.filter(({ f }) => f.enums.length > 0);
   const cols = active?.fields.filter((f) => f.included).map((f) => f.sourceName) ?? [];
+
+  const visibleModules = active ? [active] : source.modules;
+  const visibleRelationships = active
+    ? source.relationships.filter((r) => r.fromModuleId === active.id || r.toModuleId === active.id)
+    : source.relationships;
 
   const schemaJson = JSON.stringify(
     {
       source: { id: source.id, name: source.name, type: source.type, status: source.status },
-      modules: source.modules.map((m) => ({
+      modules: visibleModules.map((m) => ({
         name: m.name,
         description: m.description,
         fields: m.fields.filter((f) => f.included).map(({ canonicalName, semanticName, dataType, semanticType, description, mandatory, enums }) => ({
@@ -74,7 +97,7 @@ export function SourceDetailScreen({ sourceId }: { sourceId: string }) {
           enums: enums.map((e) => ({ value: e.value, description: e.description })),
         })),
       })),
-      relationships: source.relationships.map((r) => ({
+      relationships: visibleRelationships.map((r) => ({
         from: `${moduleName(source, r.fromModuleId)}.${findField(source, r.fromModuleId, r.fromFieldId)?.canonicalName}`,
         to: `${moduleName(source, r.toModuleId)}.${findField(source, r.toModuleId, r.toFieldId)?.canonicalName}`,
         type: r.type,
@@ -96,27 +119,62 @@ export function SourceDetailScreen({ sourceId }: { sourceId: string }) {
         actions={<Badge tone={STATUS_TONE[source.status]}>{STATUS_LABEL[source.status]}</Badge>}
       />
 
-      <Tabs
-        tabs={[
-          { key: "modules", label: "Modules", count: source.modules.length },
-          { key: "fields", label: "Fields", count: allFields.length },
-          { key: "enums", label: "Enums", count: allEnums.reduce((n, { f }) => n + f.enums.length, 0) },
-          { key: "relationships", label: "Relationships", count: source.relationships.length },
-          { key: "records", label: "Records" },
-          { key: "json", label: "Schema JSON" },
-        ]}
-        value={tab}
-        onChange={(t) => {
-          setTab(t);
-          setPage(0);
-        }}
-      />
+      {tab !== "modules" && (
+        <>
+          <div className="mb-3 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setTab("modules");
+                setPage(0);
+              }}
+              className="inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-text"
+            >
+              <IconArrowLeft size={15} /> Back to modules
+            </button>
+            {active && <span className="text-sm font-bold text-text">/ {active.name}</span>}
+          </div>
+          <Tabs
+            tabs={[
+              { key: "fields", label: "Fields", count: allFields.length },
+              { key: "enums", label: "Enums", count: allEnums.reduce((n, { f }) => n + f.enums.length, 0) },
+              { key: "relationships", label: "Relationships", count: activeRelationships.length },
+              { key: "records", label: "Records" },
+              { key: "json", label: "Schema JSON" },
+            ]}
+            value={tab}
+            onChange={(t) => {
+              setTab(t);
+              setPage(0);
+            }}
+          />
+        </>
+      )}
 
       <div className="mt-5">
         {tab === "modules" && (
-          <div className="grid gap-3 md:grid-cols-2">
+          <>
+            <div className="mb-3 flex items-center gap-2">
+              <h2 className="text-sm font-bold text-text">Modules</h2>
+              <Badge>{source.modules.length}</Badge>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
             {source.modules.map((m) => (
-              <Card key={m.id} className="p-5">
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => {
+                  setActiveId(m.id);
+                  setPage(0);
+                  setTab("fields");
+                }}
+                className="w-full text-left"
+              >
+                <Card
+                  className={`cursor-pointer p-5 transition-colors ${
+                    m.id === active?.id ? "border-accent ring-1 ring-accent" : "hover:border-accent/50"
+                  }`}
+                >
                 <h3 className="text-base font-bold">{m.name}</h3>
                 <p className="mt-1 text-sm text-muted">{m.description || "No description"}</p>
                 <div className="mt-3 flex gap-2 text-xs">
@@ -124,9 +182,11 @@ export function SourceDetailScreen({ sourceId }: { sourceId: string }) {
                   <Badge>{m.recordCount.toLocaleString()} records</Badge>
                   <Badge className="font-mono">{m.sourceRef}</Badge>
                 </div>
-              </Card>
+                </Card>
+              </button>
             ))}
           </div>
+          </>
         )}
 
         {tab === "fields" && (
@@ -173,12 +233,17 @@ export function SourceDetailScreen({ sourceId }: { sourceId: string }) {
                     {m.name} <span className="font-normal text-muted">›</span> <span className="font-mono text-xs">{f.canonicalName}</span>
                   </div>
                   <ul className="space-y-1.5">
-                    {f.enums.map((e) => (
-                      <li key={e.id} className="flex gap-2 text-xs">
-                        <Badge tone="info">{e.value}</Badge>
-                        <span className="text-muted">{e.description}</span>
-                      </li>
-                    ))}
+                    {f.enums.map((e, idx) => {
+                      const val = typeof e === "string" ? e : e.value;
+                      const desc = typeof e === "string" ? "" : e.description;
+                      const key = typeof e === "string" ? `${f.id}-${idx}` : e.id;
+                      return (
+                        <li key={key} className="flex gap-2 text-xs">
+                          <Badge tone="info">{val}</Badge>
+                          {desc && <span className="text-muted">{desc}</span>}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </Card>
               ))}
@@ -186,11 +251,11 @@ export function SourceDetailScreen({ sourceId }: { sourceId: string }) {
           ))}
 
         {tab === "relationships" &&
-          (source.relationships.length === 0 ? (
-            <EmptyState icon={<IconArrowRight size={22} />} title="No relationships" body="This source has no links between modules." />
+          (activeRelationships.length === 0 ? (
+            <EmptyState icon={<IconArrowRight size={22} />} title="No relationships" body="This module has no links to other modules." />
           ) : (
             <div className="space-y-3">
-              {source.relationships.map((r) => (
+              {activeRelationships.map((r) => (
                 <Card key={r.id} className="p-4">
                   <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
                     {moduleName(source, r.fromModuleId)}.<span className="font-mono font-semibold">{findField(source, r.fromModuleId, r.fromFieldId)?.canonicalName}</span>
@@ -205,19 +270,7 @@ export function SourceDetailScreen({ sourceId }: { sourceId: string }) {
           ))}
 
         {tab === "records" && active && (
-          <div className="grid gap-4 md:grid-cols-[250px_1fr]">
-            <div>
-              <Label>Module</Label>
-              <ModuleList
-                modules={source.modules}
-                activeId={active.id}
-                onSelect={(id) => {
-                  setActiveId(id);
-                  setPage(0);
-                }}
-              />
-            </div>
-            <div className="min-w-0">
+          <div className="min-w-0">
               <Input
                 value={query}
                 onChange={(e) => {
@@ -274,7 +327,6 @@ export function SourceDetailScreen({ sourceId }: { sourceId: string }) {
                 </div>
               </Card>
             </div>
-          </div>
         )}
 
         {tab === "json" && (

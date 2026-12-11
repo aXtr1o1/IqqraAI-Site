@@ -51,7 +51,12 @@ export function SourcesScreen() {
     setError("");
     setDeletingId(target.id);
     try {
-      await deleteSource(target.id);
+      const keys = target.modules?.length
+        ? target.modules.map((m) => m.name).filter(Boolean)
+        : [target.name || target.id];
+      for (const key of keys) {
+        await deleteSource(key);
+      }
       setSources((prev) => prev?.filter((s) => s.id !== target.id) ?? null);
       closeDeleteModal(false);
     } catch (err: unknown) {

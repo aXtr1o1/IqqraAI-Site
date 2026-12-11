@@ -337,6 +337,7 @@ interface Message {
   audioUrl?: string;
   sendStatus?: "sent" | "failed" | "sending";
   isGraphResponse?: boolean;  // ← Set to true if response is type="graph"
+  graphData?: any;            // ← Parsed graph payload for GraphRenderer
   chartType?: ChartType;      // ← chart type per message
   originalText?: string;      // ← Store original raw response before HTML processing
   tableData?: TableWithTileRow[];  // ← Store table rows for TableWithTile component
@@ -2119,6 +2120,8 @@ export default function Home() {
                 originalText: m.assistant || "",
                 isAdvanceStream: m.is_advance ?? false,
                 advanceResult: m.advance_result ?? undefined,
+                graphData: m.graphData ?? undefined,
+                tableData: m.tableData ?? undefined,
                 agentStatus: m.is_advance ? "done" : undefined,
               },
             ];
@@ -2375,6 +2378,8 @@ const getAdvanceHistoryText = (m: Message): string => {
           advance_result: m.advanceResult,
         }
       : {}),
+    ...(m.graphData ? { graphData: m.graphData } : {}),
+    ...(m.tableData ? { tableData: m.tableData } : {}),
   })),
 }),
       });
@@ -3820,7 +3825,7 @@ const switchSession = async (targetSid: string, reloadActive = false) => {
 
         // Restore AI message
         // Advanced messages may have advance_result even if assistant text is empty
-        if (entry.assistant || entry.advance_result) {
+        if (entry.assistant || entry.advance_result || entry.graphData || entry.tableData) {
           history.push({
             role: "ai",
             text: entry.assistant || "",
@@ -3829,6 +3834,8 @@ const switchSession = async (targetSid: string, reloadActive = false) => {
             // Restore Advanced Ask-AI state
             isAdvanceStream: entry.is_advance ?? false,
             advanceResult: entry.advance_result ?? undefined,
+            graphData: entry.graphData ?? undefined,
+            tableData: entry.tableData ?? undefined,
 
             streaming: false,
             agentStatus: entry.is_advance
